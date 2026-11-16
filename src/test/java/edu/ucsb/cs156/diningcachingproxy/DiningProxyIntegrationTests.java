@@ -9,8 +9,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.ucsb.cs156.diningcachingproxy.collections.CachedResponse;
 import edu.ucsb.cs156.diningcachingproxy.collections.CachedResponseRepository;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -37,6 +40,7 @@ public class DiningProxyIntegrationTests {
   @Autowired private MockMvc mockMvc;
   @Autowired private RestTemplate restTemplate;
   @Autowired private CachedResponseRepository cachedResponseRepository;
+  @Autowired private ObjectMapper mapper;
 
   @Test
   @WithMockUser(roles = "ADMIN")
@@ -56,7 +60,14 @@ public class DiningProxyIntegrationTests {
         .andExpect(content().string("[\"DLG\"]"));
 
     mockServer.verify();
-    assertTrue(cachedResponseRepository.findByRequestPath("/dining/commons/v1/").isPresent());
+    CachedResponse stored =
+        cachedResponseRepository.findByRequestPath("/dining/commons/v1/").orElseThrow();
+    assertTrue(stored.getLastAccessedAt() != null);
+
+    // Age the entry so the second request's update of lastAccessedAt is observable.
+    Instant longAgo = Instant.parse("2020-01-01T00:00:00Z");
+    stored.setLastAccessedAt(longAgo);
+    cachedResponseRepository.save(stored);
 
     // Second request: no new upstream expectation was registered above, so if this ever
     // hit the upstream again MockRestServiceServer would fail the test.
@@ -64,6 +75,11 @@ public class DiningProxyIntegrationTests {
         .perform(get("/dining/commons/v1/").header("ucsb-api-key", "key123"))
         .andExpect(status().isOk())
         .andExpect(content().string("[\"DLG\"]"));
+
+    // The cache hit bumped lastAccessedAt (via the same atomic update that increments hitCount).
+    CachedResponse afterHit =
+        cachedResponseRepository.findByRequestPath("/dining/commons/v1/").orElseThrow();
+    assertTrue(afterHit.getLastAccessedAt().isAfter(longAgo));
 
     String statsJson =
         mockMvc
@@ -85,9 +101,13 @@ public class DiningProxyIntegrationTests {
             .getResponse()
             .getContentAsString();
 
-    assertEquals(
-        "[{\"requestPath\":\"/dining/commons/v1/\",\"responseStatus\":200,\"responseBody\":\"[\\\"DLG\\\"]\",\"hitCount\":2}]",
-        endpointsJson);
+    JsonNode endpoints = mapper.readTree(endpointsJson);
+    assertEquals(1, endpoints.size());
+    assertEquals("/dining/commons/v1/", endpoints.get(0).get("requestPath").asText());
+    assertEquals(200, endpoints.get(0).get("responseStatus").asInt());
+    assertEquals("[\"DLG\"]", endpoints.get(0).get("responseBody").asText());
+    assertEquals(2, endpoints.get(0).get("hitCount").asLong());
+    assertTrue(endpoints.get(0).hasNonNull("lastAccessedAt"));
   }
 
   @Test

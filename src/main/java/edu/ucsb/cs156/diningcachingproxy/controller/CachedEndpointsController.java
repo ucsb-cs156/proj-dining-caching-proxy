@@ -3,14 +3,18 @@ package edu.ucsb.cs156.diningcachingproxy.controller;
 import edu.ucsb.cs156.diningcachingproxy.collections.CachedResponse;
 import edu.ucsb.cs156.diningcachingproxy.collections.CachedResponseRepository;
 import edu.ucsb.cs156.diningcachingproxy.errors.EntityNotFoundException;
+import edu.ucsb.cs156.diningcachingproxy.services.EvictStaleCachedResponsesJobFactory;
+import edu.ucsb.cs156.jobs.entities.Job;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,15 +29,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class CachedEndpointsController extends ApiController {
 
   @Autowired private CachedResponseRepository cachedResponseRepository;
+  @Autowired private EvictStaleCachedResponsesJobFactory evictStaleCachedResponsesJobFactory;
 
   public record CachedEndpointDTO(
-      String requestPath, int responseStatus, String responseBody, long hitCount) {
+      String requestPath,
+      int responseStatus,
+      String responseBody,
+      long hitCount,
+      Instant lastAccessedAt) {
     public CachedEndpointDTO(CachedResponse cachedResponse) {
       this(
           cachedResponse.getRequestPath(),
           cachedResponse.getResponseStatus(),
           maybeTruncateResponseBody(cachedResponse.getResponseBody()),
-          cachedResponse.getHitCount());
+          cachedResponse.getHitCount(),
+          cachedResponse.getLastAccessedAt());
     }
 
     // Returns the truncated response body text if it exceeds the set maxResponseBodyLength
@@ -67,5 +77,18 @@ public class CachedEndpointsController extends ApiController {
             .orElseThrow(() -> new EntityNotFoundException(CachedResponse.class, requestPath));
     cachedResponseRepository.delete(cachedResponse);
     return genericMessage("Cached entry for request path %s deleted".formatted(requestPath));
+  }
+
+  @Operation(
+      summary =
+          "Run cache eviction now: delete cached endpoints not accessed in the last maxAgeDays"
+              + " days (defaults to the same max age the nightly run uses)")
+  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @PostMapping("/evict")
+  public Job evictStaleEndpoints(
+      @Parameter(name = "maxAgeDays") @RequestParam(required = false) Integer maxAgeDays) {
+    return maxAgeDays == null
+        ? evictStaleCachedResponsesJobFactory.launch()
+        : evictStaleCachedResponsesJobFactory.launch(maxAgeDays);
   }
 }
