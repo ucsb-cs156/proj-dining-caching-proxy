@@ -57,13 +57,15 @@ public class DiningProxyServiceTests {
   }
 
   @Test
-  public void cache_hit_returns_cached_response_increments_hit_count_and_updates_last_access() {
+  public void
+      cache_hit_returns_cached_response_increments_hit_count_not_miss_count_and_updates_last_access() {
     CachedResponse cached =
         CachedResponse.builder()
             .requestPath("/dining/commons/v1/")
             .responseStatus(200)
             .responseBody("[\"cached\"]")
             .hitCount(4)
+            .missCount(2)
             .lastAccessedAt(Instant.parse("2026-10-01T00:00:00Z"))
             .build();
     when(cachedResponseRepository.findByRequestPath("/dining/commons/v1/"))
@@ -133,6 +135,7 @@ public class DiningProxyServiceTests {
                     .responseStatus(200)
                     .responseBody("[\"fresh\"]")
                     .hitCount(1)
+                    .missCount(1)
                     .lastAccessedAt(NOW)
                     .build()));
     mockServer.verify();

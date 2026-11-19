@@ -106,7 +106,9 @@ public class DiningProxyIntegrationTests {
     assertEquals("/dining/commons/v1/", endpoints.get(0).get("requestPath").asText());
     assertEquals(200, endpoints.get(0).get("responseStatus").asInt());
     assertEquals("[\"DLG\"]", endpoints.get(0).get("responseBody").asText());
+    // one miss (first request) and one hit (second request); hitCount starts at 1 on first fetch
     assertEquals(2, endpoints.get(0).get("hitCount").asLong());
+    assertEquals(1, endpoints.get(0).get("missCount").asLong());
     assertTrue(endpoints.get(0).hasNonNull("lastAccessedAt"));
   }
 

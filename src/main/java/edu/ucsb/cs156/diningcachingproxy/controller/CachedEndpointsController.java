@@ -36,6 +36,7 @@ public class CachedEndpointsController extends ApiController {
       int responseStatus,
       String responseBody,
       long hitCount,
+      long missCount,
       Instant lastAccessedAt) {
     public CachedEndpointDTO(CachedResponse cachedResponse) {
       this(
@@ -43,6 +44,7 @@ public class CachedEndpointsController extends ApiController {
           cachedResponse.getResponseStatus(),
           maybeTruncateResponseBody(cachedResponse.getResponseBody()),
           cachedResponse.getHitCount(),
+          cachedResponse.getMissCount(),
           cachedResponse.getLastAccessedAt());
     }
 
@@ -59,7 +61,7 @@ public class CachedEndpointsController extends ApiController {
     }
   }
 
-  @Operation(summary = "List all API endpoints the proxy has cached, with hit counts")
+  @Operation(summary = "List all API endpoints the proxy has cached, with hit and miss counts")
   @PreAuthorize("hasRole('ROLE_ADMIN')")
   @GetMapping("")
   public List<CachedEndpointDTO> allEndpoints() {
