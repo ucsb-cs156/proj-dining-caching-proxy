@@ -1,23 +1,12 @@
+# Settings for the index page of a project repository's GitHub Pages site.
+#
+# Workflows 01 and 04 copy this folder to the gh-pages branch of the repository
+# that calls them, and add these settings below the last line of this file:
+#
+#   repo, owner, repo_name   the repository, e.g. ucsb-cs156/proj-dining
+#   pull_requests            its open pull requests, and what each one touches
 title: Documentation
-description: >- # this means to ignore newlines until "baseurl:"
-  When reviewing a PR for this repo, you can see what the documentation,
-  e.g. the storybook, will look like when published for the branches
-  named above.
-baseurl: "" # the subpath of your site, e.g. /blog
-url: "" # the base hostname & protocol for your site, e.g. http://example.com
-
-# Build settings
-theme: minima
-plugins:
-  - jekyll-feed
-
-collections:
-  branches:
-    output: true
-    permalink: /branches/:path/
-
-repo_name: "TBD"
 repo: ucsb-cs156/proj-dining-caching-proxy
 owner: ucsb-cs156
 repo_name: proj-dining-caching-proxy
-pull_requests: [{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"backend":true,"frontend":true,"frontendSrc":true,"headRefName":"f26-08","number":47,"title":"F26 08","url":"https://github.com/ucsb-cs156/proj-dining-caching-proxy/pull/47"},{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"backend":true,"frontend":true,"frontendSrc":true,"headRefName":"f26-07","number":46,"title":"F26 07","url":"https://github.com/ucsb-cs156/proj-dining-caching-proxy/pull/46"},{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"backend":true,"frontend":true,"frontendSrc":true,"headRefName":"f26-06","number":45,"title":"F26 06","url":"https://github.com/ucsb-cs156/proj-dining-caching-proxy/pull/45"},{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"backend":true,"frontend":false,"frontendSrc":false,"headRefName":"f26-05","number":44,"title":"F26 05","url":"https://github.com/ucsb-cs156/proj-dining-caching-proxy/pull/44"}]
+pull_requests: [{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"backend":false,"frontend":true,"frontendSrc":false,"headRefName":"pc-54-remove-docs-index","number":55,"title":"Remove frontend/docs-index (the index page now comes from ucsb-cs156/workflows)","url":"https://github.com/ucsb-cs156/proj-dining-caching-proxy/pull/55"},{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"backend":true,"frontend":true,"frontendSrc":true,"headRefName":"f26-08","number":47,"title":"F26 08","url":"https://github.com/ucsb-cs156/proj-dining-caching-proxy/pull/47"},{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"backend":true,"frontend":true,"frontendSrc":true,"headRefName":"f26-07","number":46,"title":"F26 07","url":"https://github.com/ucsb-cs156/proj-dining-caching-proxy/pull/46"},{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"backend":true,"frontend":true,"frontendSrc":true,"headRefName":"f26-06","number":45,"title":"F26 06","url":"https://github.com/ucsb-cs156/proj-dining-caching-proxy/pull/45"},{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"backend":true,"frontend":false,"frontendSrc":false,"headRefName":"f26-05","number":44,"title":"F26 05","url":"https://github.com/ucsb-cs156/proj-dining-caching-proxy/pull/44"}]
