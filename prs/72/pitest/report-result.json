@@ -1,0 +1,6 @@
+---
+report_result: passed
+report_written: true
+report_score: 100
+---
+{"result": "passed", "report_written": true, "score": 100, "commit": "1e4ed5cdaf463ad81cb57b1960fc212b0dfa6e8a", "run": "https://github.com/ucsb-cs156/proj-dining-caching-proxy/actions/runs/49394477840"}
