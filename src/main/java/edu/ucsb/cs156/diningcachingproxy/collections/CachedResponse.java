@@ -33,6 +33,12 @@ public class CachedResponse {
   // subsequent cache hit) — feeds the admin endpoint-inventory view (issue #2).
   private long hitCount;
 
+  // Times a request for this path had to be fetched from the upstream UCSB API (a cache miss).
+  // Set to 1 when the path is first fetched and cached; it grows past 1 once the entry has been
+  // evicted or purged and is fetched again. Entries cached before this field existed read back as
+  // 0.
+  private long missCount;
+
   // When this entry was last stored or served from the cache. Entries not accessed within the
   // configured window are deleted by EvictStaleCachedResponsesJob, so the collection doesn't grow
   // without bound as date-parameterized paths (e.g. /dining/menu/v1/2026-08-23/carrillo) age out.

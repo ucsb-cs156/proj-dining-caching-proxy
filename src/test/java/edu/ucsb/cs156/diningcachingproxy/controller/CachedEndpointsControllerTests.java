@@ -48,7 +48,7 @@ public class CachedEndpointsControllerTests extends ControllerTestCase {
   @WithMockUser(roles = {"ADMIN"})
   @Test
   public void
-      admin_can_list_cached_endpoints_with_response_header_and_body_hit_counts_and_last_access()
+      admin_can_list_cached_endpoints_with_response_header_body_hit_and_miss_counts_and_last_access()
           throws Exception {
     Instant commonsAccessed = Instant.parse("2026-11-14T08:30:00Z");
     CachedResponse commons =
@@ -57,6 +57,7 @@ public class CachedEndpointsControllerTests extends ControllerTestCase {
             .responseStatus(200)
             .responseBody("[]")
             .hitCount(5)
+            .missCount(2)
             .lastAccessedAt(commonsAccessed)
             .build();
     CachedResponse menu =
@@ -65,6 +66,7 @@ public class CachedEndpointsControllerTests extends ControllerTestCase {
             .responseStatus(200)
             .responseBody("{}")
             .hitCount(1)
+            .missCount(1)
             .build();
     when(cachedResponseRepository.findAll()).thenReturn(Arrays.asList(commons, menu));
 
@@ -74,10 +76,10 @@ public class CachedEndpointsControllerTests extends ControllerTestCase {
     List<CachedEndpointsController.CachedEndpointDTO> expected =
         List.of(
             new CachedEndpointsController.CachedEndpointDTO(
-                "/dining/commons/v1/", 200, "[]", 5, commonsAccessed),
+                "/dining/commons/v1/", 200, "[]", 5, 2, commonsAccessed),
             // cached before lastAccessedAt existed
             new CachedEndpointsController.CachedEndpointDTO(
-                "/dining/menu/v1/2024-08-16/carrillo", 200, "{}", 1, null));
+                "/dining/menu/v1/2024-08-16/carrillo", 200, "{}", 1, 1, null));
     String expectedJson = mapper.writeValueAsString(expected);
     assertEquals(expectedJson, response.getResponse().getContentAsString());
   }
@@ -113,9 +115,9 @@ public class CachedEndpointsControllerTests extends ControllerTestCase {
     List<CachedEndpointsController.CachedEndpointDTO> expected =
         List.of(
             new CachedEndpointsController.CachedEndpointDTO(
-                "/dining/commons/v1/", 200, commonsResponseBody, 5, null),
+                "/dining/commons/v1/", 200, commonsResponseBody, 5, 0, null),
             new CachedEndpointsController.CachedEndpointDTO(
-                "/dining/menu/v1/2024-08-16/carrillo", 200, truncatedMenuResponseBody, 1, null));
+                "/dining/menu/v1/2024-08-16/carrillo", 200, truncatedMenuResponseBody, 1, 0, null));
     String expectedJson = mapper.writeValueAsString(expected);
     assertEquals(expectedJson, response.getResponse().getContentAsString());
   }

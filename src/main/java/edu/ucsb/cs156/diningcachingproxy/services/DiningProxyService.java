@@ -86,6 +86,7 @@ public class DiningProxyService {
                 .responseStatus(upstreamResponse.getStatusCode().value())
                 .responseBody(upstreamResponse.getBody())
                 .hitCount(1)
+                .missCount(1)
                 .lastAccessedAt(clock.instant())
                 .build());
       } catch (DuplicateKeyException e) {
