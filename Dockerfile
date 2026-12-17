@@ -16,9 +16,15 @@ ENV JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
 ENV PATH="$JAVA_HOME/bin:$PATH"
 
 ARG MAVEN_VERSION=3.9.16
-RUN curl -fsSL https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz \
-    | tar -xz -C /opt \
- && ln -s /opt/apache-maven-${MAVEN_VERSION} /opt/maven
+# Download the pinned Maven release and verify it against the SHA-512 Apache publishes next to it,
+# so a corrupted or tampered download fails the build instead of producing a bad image.
+RUN curl -fsSL -o /tmp/maven.tar.gz \
+      https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz \
+ && test "$(sha512sum /tmp/maven.tar.gz | cut -d' ' -f1)" = \
+      "$(curl -fsSL https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz.sha512 | cut -d' ' -f1)" \
+ && tar -xzf /tmp/maven.tar.gz -C /opt \
+ && ln -s /opt/apache-maven-${MAVEN_VERSION} /opt/maven \
+ && rm /tmp/maven.tar.gz
 ENV MAVEN_HOME=/opt/maven
 ENV PATH="${MAVEN_HOME}/bin:${PATH}"
 RUN mvn -version
