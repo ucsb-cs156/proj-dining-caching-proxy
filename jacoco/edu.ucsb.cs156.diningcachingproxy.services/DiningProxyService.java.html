@@ -86,16 +86,17 @@ public class DiningProxyService {
 <span class="fc" id="L86">                .responseStatus(upstreamResponse.getStatusCode().value())</span>
 <span class="fc" id="L87">                .responseBody(upstreamResponse.getBody())</span>
 <span class="fc" id="L88">                .hitCount(1)</span>
-<span class="fc" id="L89">                .lastAccessedAt(clock.instant())</span>
-<span class="fc" id="L90">                .build());</span>
-<span class="fc" id="L91">      } catch (DuplicateKeyException e) {</span>
+<span class="fc" id="L89">                .missCount(1)</span>
+<span class="fc" id="L90">                .lastAccessedAt(clock.instant())</span>
+<span class="fc" id="L91">                .build());</span>
+<span class="fc" id="L92">      } catch (DuplicateKeyException e) {</span>
         // A concurrent request for the same path missed the cache too and saved its response
         // first; the unique index on requestPath rejected this second copy. That entry is
         // equivalent, so serve the upstream response as-is rather than failing the request.
-<span class="fc" id="L95">      }</span>
+<span class="fc" id="L96">      }</span>
     }
 
-<span class="fc" id="L98">    return upstreamResponse;</span>
+<span class="fc" id="L99">    return upstreamResponse;</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

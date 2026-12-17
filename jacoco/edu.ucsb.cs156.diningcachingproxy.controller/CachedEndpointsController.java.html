@@ -36,34 +36,36 @@ import org.springframework.web.bind.annotation.RestController;
       int responseStatus,
       String responseBody,
       long hitCount,
+      long missCount,
       Instant lastAccessedAt) {
     public CachedEndpointDTO(CachedResponse cachedResponse) {
-<span class="fc" id="L41">      this(</span>
-<span class="fc" id="L42">          cachedResponse.getRequestPath(),</span>
-<span class="fc" id="L43">          cachedResponse.getResponseStatus(),</span>
-<span class="fc" id="L44">          maybeTruncateResponseBody(cachedResponse.getResponseBody()),</span>
-<span class="fc" id="L45">          cachedResponse.getHitCount(),</span>
-<span class="fc" id="L46">          cachedResponse.getLastAccessedAt());</span>
-<span class="fc" id="L47">    }</span>
+<span class="fc" id="L42">      this(</span>
+<span class="fc" id="L43">          cachedResponse.getRequestPath(),</span>
+<span class="fc" id="L44">          cachedResponse.getResponseStatus(),</span>
+<span class="fc" id="L45">          maybeTruncateResponseBody(cachedResponse.getResponseBody()),</span>
+<span class="fc" id="L46">          cachedResponse.getHitCount(),</span>
+<span class="fc" id="L47">          cachedResponse.getMissCount(),</span>
+<span class="fc" id="L48">          cachedResponse.getLastAccessedAt());</span>
+<span class="fc" id="L49">    }</span>
 
     // Returns the truncated response body text if it exceeds the set maxResponseBodyLength
     // Otherwise returns the original response body
     private static String maybeTruncateResponseBody(String responseBody) {
-<span class="fc" id="L52">      String truncateFlag = &quot;...[truncated]&quot;;</span>
-<span class="fc" id="L53">      int maxResponseBodyLength = 128;</span>
-<span class="fc bfc" id="L54" title="All 2 branches covered.">      if (responseBody.length() &gt; maxResponseBodyLength) {</span>
-<span class="fc" id="L55">        responseBody =</span>
-<span class="fc" id="L56">            responseBody.substring(0, maxResponseBodyLength - truncateFlag.length()) + truncateFlag;</span>
+<span class="fc" id="L54">      String truncateFlag = &quot;...[truncated]&quot;;</span>
+<span class="fc" id="L55">      int maxResponseBodyLength = 128;</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">      if (responseBody.length() &gt; maxResponseBodyLength) {</span>
+<span class="fc" id="L57">        responseBody =</span>
+<span class="fc" id="L58">            responseBody.substring(0, maxResponseBodyLength - truncateFlag.length()) + truncateFlag;</span>
       }
-<span class="fc" id="L58">      return responseBody;</span>
+<span class="fc" id="L60">      return responseBody;</span>
     }
   }
 
-  @Operation(summary = &quot;List all API endpoints the proxy has cached, with hit counts&quot;)
+  @Operation(summary = &quot;List all API endpoints the proxy has cached, with hit and miss counts&quot;)
   @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
   @GetMapping(&quot;&quot;)
   public List&lt;CachedEndpointDTO&gt; allEndpoints() {
-<span class="fc" id="L66">    return cachedResponseRepository.findAll().stream().map(CachedEndpointDTO::new).toList();</span>
+<span class="fc" id="L68">    return cachedResponseRepository.findAll().stream().map(CachedEndpointDTO::new).toList();</span>
   }
 
   @Operation(summary = &quot;Delete a single cached endpoint entry&quot;)
@@ -71,12 +73,12 @@ import org.springframework.web.bind.annotation.RestController;
   @DeleteMapping(&quot;/delete&quot;)
   public Object deleteEndpointEntry(
       @Parameter(name = &quot;requestPath&quot;) @RequestParam String requestPath) {
-<span class="fc" id="L74">    CachedResponse cachedResponse =</span>
+<span class="fc" id="L76">    CachedResponse cachedResponse =</span>
         cachedResponseRepository
-<span class="fc" id="L76">            .findByRequestPath(requestPath)</span>
-<span class="fc" id="L77">            .orElseThrow(() -&gt; new EntityNotFoundException(CachedResponse.class, requestPath));</span>
-<span class="fc" id="L78">    cachedResponseRepository.delete(cachedResponse);</span>
-<span class="fc" id="L79">    return genericMessage(&quot;Cached entry for request path %s deleted&quot;.formatted(requestPath));</span>
+<span class="fc" id="L78">            .findByRequestPath(requestPath)</span>
+<span class="fc" id="L79">            .orElseThrow(() -&gt; new EntityNotFoundException(CachedResponse.class, requestPath));</span>
+<span class="fc" id="L80">    cachedResponseRepository.delete(cachedResponse);</span>
+<span class="fc" id="L81">    return genericMessage(&quot;Cached entry for request path %s deleted&quot;.formatted(requestPath));</span>
   }
 
   @Operation(
@@ -87,9 +89,9 @@ import org.springframework.web.bind.annotation.RestController;
   @PostMapping(&quot;/evict&quot;)
   public Job evictStaleEndpoints(
       @Parameter(name = &quot;maxAgeDays&quot;) @RequestParam(required = false) Integer maxAgeDays) {
-<span class="fc bfc" id="L90" title="All 2 branches covered.">    return maxAgeDays == null</span>
-<span class="fc" id="L91">        ? evictStaleCachedResponsesJobFactory.launch()</span>
-<span class="fc" id="L92">        : evictStaleCachedResponsesJobFactory.launch(maxAgeDays);</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">    return maxAgeDays == null</span>
+<span class="fc" id="L93">        ? evictStaleCachedResponsesJobFactory.launch()</span>
+<span class="fc" id="L94">        : evictStaleCachedResponsesJobFactory.launch(maxAgeDays);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
