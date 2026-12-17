@@ -395,13 +395,21 @@ describe("HomePage tests", () => {
         "HomePage-cachedEndpoints-table-cell-row-1-col-responseStatus",
       ),
     ).toHaveTextContent("200");
+    // The response body is collapsed behind a "View Response" toggle; the stored JSON is
+    // still in the DOM so it can be read once the toggle is opened.
+    const responseBodyDetails = screen.getByTestId(
+      "HomePage-cachedEndpoints-table-cell-row-1-col-responseBody-details",
+    );
+    expect(responseBodyDetails).toHaveTextContent("View Response");
+    expect(responseBodyDetails).not.toHaveAttribute("open");
     expect(
       screen.getByTestId(
-        "HomePage-cachedEndpoints-table-cell-row-1-col-responseBody",
+        "HomePage-cachedEndpoints-table-cell-row-1-col-responseBody-body",
       ),
     ).toHaveTextContent(
       '[{"name":"Breakfast","code":"breakfast"},{"name":"Lunch","code":"lunch"},{"name":"Dinner","code":"dinner"}]',
     );
+    expect(screen.getAllByText("View Response")).toHaveLength(4);
     expect(
       screen.getByTestId(
         "HomePage-cachedEndpoints-table-cell-row-1-col-hitCount",
@@ -446,6 +454,71 @@ describe("HomePage tests", () => {
     expect(
       screen.getByTestId("HomePage-cachedEndpoints-table-header-purge"),
     ).toHaveTextContent("");
+  });
+
+  test("clicking View Response opens that row's cached response body", async () => {
+    setupAdmin();
+    axiosMock.onGet(statsEndpoint).reply(200, {
+      totalRequests: 0,
+      cacheHits: 0,
+      cacheMisses: 0,
+      hitRatePercentage: 0,
+    });
+    axiosMock.onGet(hostsEndpoint).reply(200, []);
+    // Row 0 uses the same path as the other tests on purpose: the QueryClient is shared across
+    // tests, so a different row 0 here would briefly show up in the next test (see issue #16).
+    axiosMock.onGet(cachedEndpointsEndpoint).reply(200, [
+      {
+        requestPath: "/dining/menu/v1/2026-11-16/carrillo",
+        responseStatus: 200,
+        responseBody: '[{"name":"Breakfast","code":"breakfast"}]',
+        hitCount: 1,
+      },
+      {
+        requestPath: "/dining/commons/v1/",
+        responseStatus: 200,
+        responseBody: '[{"name":"Carrillo","code":"carrillo"}]',
+        hitCount: 2,
+      },
+    ]);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    // Wait for this test's data (not whatever the shared QueryClient still had cached).
+    await waitFor(() => {
+      expect(
+        screen.getByTestId(
+          "HomePage-cachedEndpoints-table-cell-row-1-col-requestPath",
+        ),
+      ).toHaveTextContent("/dining/commons/v1/");
+    });
+    const details = screen.getByTestId(
+      "HomePage-cachedEndpoints-table-cell-row-1-col-responseBody-details",
+    );
+    expect(details).not.toHaveAttribute("open");
+
+    const summaries = screen.getAllByText("View Response");
+    expect(summaries).toHaveLength(2);
+    fireEvent.click(summaries[1]);
+
+    await waitFor(() => expect(details).toHaveAttribute("open"));
+    expect(
+      screen.getByTestId(
+        "HomePage-cachedEndpoints-table-cell-row-1-col-responseBody-body",
+      ),
+    ).toHaveTextContent('[{"name":"Carrillo","code":"carrillo"}]');
+    // Only the clicked row opened.
+    expect(
+      screen.getByTestId(
+        "HomePage-cachedEndpoints-table-cell-row-0-col-responseBody-details",
+      ),
+    ).not.toHaveAttribute("open");
   });
 
   test("clicking purge calls the delete endpoint for that cached endpoint entry", async () => {

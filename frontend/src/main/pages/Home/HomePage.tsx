@@ -35,6 +35,17 @@ export type CachedEndpoint = {
 const hostsEndpoint = "/api/admin/hosts";
 const cachedEndpointsEndpoint = "/api/admin/endpoints";
 
+// Keeps a long cached body inside a scrollable box under the "View Response" toggle.
+// Stryker disable all : presentational only; nothing to assert beyond the text being present.
+const responseBodyStyle: React.CSSProperties = {
+  maxWidth: "400px",
+  maxHeight: "200px",
+  overflow: "auto",
+  whiteSpace: "pre-wrap",
+  overflowWrap: "anywhere",
+};
+// Stryker restore all
+
 // A host that hasn't (yet, or successfully) resolved to a hostname still displays as its own
 // raw IPv4 address - that's exactly the signal to show a retry button for it.
 const looksLikeIpAddress = (host: string): boolean =>
@@ -135,7 +146,27 @@ export default function HomePage(): React.JSX.Element {
     { header: "Request Path", accessorKey: "requestPath" },
     { header: "Hit Count", accessorKey: "hitCount" },
     { header: "Response Status", accessorKey: "responseStatus" },
-    { header: "Response Body", accessorKey: "responseBody" },
+    {
+      header: "Response Body",
+      id: "responseBody",
+      // Collapsed by default so a long cached body doesn't stretch the table; open it to read the
+      // stored JSON. (Idea from team f26-08's cached-responses table.)
+      cell: ({ cell }: { cell: Cell<CachedEndpoint, unknown> }) => {
+        return (
+          <details
+            data-testid={`HomePage-cachedEndpoints-table-cell-row-${cell.row.index}-col-responseBody-details`}
+          >
+            <summary>View Response</summary>
+            <pre
+              style={responseBodyStyle}
+              data-testid={`HomePage-cachedEndpoints-table-cell-row-${cell.row.index}-col-responseBody-body`}
+            >
+              {cell.row.original.responseBody}
+            </pre>
+          </details>
+        );
+      },
+    },
     {
       header: "",
       id: "purge",
